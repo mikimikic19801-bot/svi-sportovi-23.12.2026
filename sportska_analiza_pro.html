@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="sr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sportska Analiza Pro</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='100%25' stop-color='%238b5cf6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='128' height='128' rx='28' fill='%230b0f19'/%3E%3Crect x='22' y='66' width='22' height='38' rx='7' fill='url(%23g)'/%3E%3Crect x='53' y='44' width='22' height='60' rx='7' fill='%2338bdf8'/%3E%3Crect x='84' y='24' width='22' height='80' rx='7' fill='%23a78bfa'/%3E%3C/svg%3E" />
+  <meta name="theme-color" content="#0b0f19" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #0b0f19;
+      color: #f1f5f9;
+      background-image:
+        radial-gradient(at 15% 0%, rgba(56, 189, 248, 0.12) 0px, transparent 45%),
+        radial-gradient(at 85% 0%, rgba(139, 92, 246, 0.14) 0px, transparent 45%);
+    }
+    .sidebar {
+      background: #101522;
+      border-right: 1px solid #1e293b;
+    }
+    .kpi-card {
+      background: #131927;
+      border: 1px solid #1e293b;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      border-color: #334155;
+    }
+    .hero-panel {
+      background: linear-gradient(135deg, rgba(14, 116, 144, 0.28) 0%, rgba(30, 41, 59, 0.85) 50%, rgba(109, 40, 217, 0.28) 100%);
+      border: 1px solid rgba(99, 102, 241, 0.35);
+      box-shadow: 0 20px 50px -20px rgba(56, 189, 248, 0.2);
+    }
+    .glass-panel {
+      background: #131927;
+      border: 1px solid #1e293b;
+    }
+    .input-base {
+      background: #0b0f19;
+      border: 1px solid #263147;
+      color: #f8fafc;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .input-base:focus {
+      outline: none;
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+    }
+    .nav-btn {
+      transition: all 0.18s ease;
+    }
+    .nav-btn.active {
+      background: linear-gradient(90deg, rgba(56, 189, 248, 0.18), rgba(139, 92, 246, 0.18));
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #fff;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0b0f19; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 999px; }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- Toast obaveštenje -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 border border-sky-500/40 text-xs font-semibold text-white shadow-2xl transition-all duration-200 opacity-0 translate-y-2">
+    <span id="toastMsg">Spremno</span>
+  </div>
+
+  <div class="min-h-screen flex flex-col lg:flex-row">
+
+    <!-- LEVI SIDEBAR -->
+    <aside class="sidebar w-full lg:w-64 shrink-0 flex flex-col justify-between p-4 gap-4">
+      <div class="space-y-6">
+        <!-- Logo -->
+        <div class="flex items-center gap-3 px-2 pt-1">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-500 to-violet-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
+            <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 3v18h18"/><path d="M7 16v-4"/><path d="M12 16V8"/><path d="M17 16v-6"/>
+            </svg>
+          </div>
+          <div>
+            <div class="text-sm font-extrabold tracking-tight text-white">Analiza Pro</div>
+            <div class="text-[11px] text-slate-400">Bez API • Offline ready</div>
+          </div>
+        </div>
+
+        <!-- Lista sportova -->
+        <div>
+          <div class="px-3 mb-2 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Sportovi & Tržišta</div>
+          <nav id="sportNav" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-1 gap-1.5">
+            <button data-sport="fudbal" class="nav-btn active flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800/60 border border-transparent">
+              <span>⚽</span><span>Fudbal</span>
+            </button>
+            <button data-sport="kosarka" class="nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800/60 border border-transparent">
+              <span>🏀</span><span>Košarka</span>
+            </button>
+            <button data-sport="tenis" class="nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800/60 border border-transparent">
+              <span>🎾</span><span>Tenis</span>
+            </button>
+            <button data-sport="hokej" class="nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800/60 border border-transparent">
+              <span>🏒</span><span>Hokej</span>
+            </button>
+            <button data-sport="odbojka" class="nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800/60 border border-transparent">
+              <span>🏐</span><span>Odbojka</span>
+            </button>
+            <button data-sport="korneri" class="nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800/60 border border-transparent">
+              <span>⛳</span><span>Korneri</span>
+            </button>
+            <button data-sport="kartoni" class="nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800/60 border border-transparent">
+              <span>🟨</span><span>Kartoni</span>
+            </button>
+          </nav>
+        </div>
+      </div>
+
+      <div class="hidden lg:flex flex-col gap-2 pt-4 border-t border-slate-800/80">
+        <button id="installPwaBtn" class="hidden w-full py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-sky-500 to-violet-600 text-white hover:opacity-90 transition">
+          Instaliraj Aplikaciju
+        </button>
+        <div class="text-[11px] text-slate-500 px-2">GitHub + Vercel PWA</div>
+      </div>
+    </aside>
+
+    <!-- GLAVNI DEO -->
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 max-w-[1440px] w-full mx-auto">
+
+      <!-- Top Header -->
+      <header class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 id="pageTitle" class="text-2xl font-extrabold tracking-tight text-white">Fudbal Dashboard</h1>
+          <p id="todayDate" class="text-xs text-slate-400 mt-0.5"></p>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <button id="loadExampleBtn" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition">
+            Učitaj primer
+          </button>
+          <button id="clearAllBtn" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800/70 transition">
+            Očisti
+          </button>
+          <button id="analyzeTopBtn" class="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-sky-500 to-violet-600 hover:from-sky-400 hover:to-violet-500 text-white shadow-lg shadow-sky-500/20 transition">
+            + Generiši analizu
+          </button>
+        </div>
+      </header>
+
+      <!-- 4 KPI kartice -->
+      <section class="grid grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="kpi-card rounded-2xl p-4">
+          <div class="text-[11px] font-medium text-slate-400">Prosek mečeva</div>
+          <div class="flex items-baseline gap-2 mt-2">
+            <span id="kpiAvg" class="text-2xl font-extrabold text-white tabular-nums">0.00</span>
+            <span id="kpiAvgSub" class="text-[11px] font-semibold text-sky-400">golova</span>
+          </div>
+        </div>
+        <div class="kpi-card rounded-2xl p-4">
+          <div class="text-[11px] font-medium text-slate-400">Over procenat</div>
+          <div class="flex items-baseline gap-2 mt-2">
+            <span id="kpiOver" class="text-2xl font-extrabold text-emerald-400 tabular-nums">0%</span>
+            <span id="kpiOverSub" class="text-[11px] text-slate-400">granica 2.5</span>
+          </div>
+        </div>
+        <div class="kpi-card rounded-2xl p-4">
+          <div id="kpiThirdLabel" class="text-[11px] font-medium text-slate-400">GG procenat</div>
+          <div class="flex items-baseline gap-2 mt-2">
+            <span id="kpiThird" class="text-2xl font-extrabold text-violet-400 tabular-nums">0%</span>
+            <span id="kpiThirdSub" class="text-[11px] text-slate-400">trend</span>
+          </div>
+        </div>
+        <div class="kpi-card rounded-2xl p-4">
+          <div class="text-[11px] font-medium text-slate-400">Aktivni predlog</div>
+          <div class="flex items-baseline gap-2 mt-2">
+            <span id="kpiPick" class="text-lg font-extrabold text-amber-400 truncate">—</span>
+            <span id="kpiOdd" class="text-xs font-bold text-slate-300 tabular-nums"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- HERO PANEL: Personalizovane kvote + Copy/Paste -->
+      <section class="hero-panel rounded-3xl p-5 sm:p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-white">Kvote i podaci za analizu</h2>
+            <p class="text-[11px] text-slate-300/80">Polja za kvote se automatski prilagođavaju izabranom sportu</p>
+          </div>
+          <span id="detectBadge" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-900/80 border border-slate-700 text-sky-300">Čeka unos</span>
+        </div>
+
+        <!-- Dinamička polja za kvote po sportu -->
+        <div id="dynamicOdds" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3"></div>
+
+        <!-- Jedno veliko polje za copy/paste -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+          <div class="lg:col-span-7 flex flex-col">
+            <label class="text-[11px] font-semibold text-slate-200 mb-1.5">Nalepi sve podatke meča (copy / paste)</label>
+            <textarea
+              id="rawInput"
+              rows="8"
+              placeholder="Nalepi ovde par, datum, vreme, ligu i rezultate (npr. 4:2, 3:1, 1:1)..."
+              class="input-base w-full flex-1 rounded-2xl p-4 text-sm leading-relaxed placeholder-slate-500 resize-y"
+            ></textarea>
+          </div>
+
+          <div class="lg:col-span-5 flex flex-col">
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-[11px] font-semibold text-slate-200">Gotova analiza za objavu</label>
+              <button id="copyBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-500 hover:bg-sky-400 text-slate-950 transition">
+                Kopiraj tekst
+              </button>
+            </div>
+            <textarea
+              id="outputText"
+              rows="8"
+              placeholder="Ovde će se pojaviti sređena analiza..."
+              class="input-base w-full flex-1 rounded-2xl p-4 text-sm leading-relaxed text-slate-100 placeholder-slate-500 resize-y"
+            ></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- DONJA MREŽA: Dva grafikona -->
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="glass-panel rounded-2xl p-5">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-white">Statistika po meču</h3>
+              <p class="text-[11px] text-slate-400">Poređenje rezultata sa izabranom granicom</p>
+            </div>
+            <span id="barBadge" class="text-[11px] font-semibold text-sky-400"></span>
+          </div>
+          <div class="relative h-56 w-full">
+            <canvas id="barChart"></canvas>
+          </div>
+        </div>
+
+        <div class="glass-panel rounded-2xl p-5">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-white">Aktivnost & Trend</h3>
+              <p class="text-[11px] text-slate-400">Kretanje efikasnosti kroz poslednje mečeve</p>
+            </div>
+            <span id="areaBadge" class="text-[11px] font-semibold text-violet-400"></span>
+          </div>
+          <div class="relative h-56 w-full">
+            <canvas id="areaChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    // Datum u headeru
+    document.getElementById("todayDate").textContent = new Date().toLocaleDateString("sr-RS", {
+      weekday: "long", year: "numeric", month: "long", day: "numeric"
+    });
+
+    // PWA Manifest
+    (function setupPWA() {
+      const manifest = {
+        name: "Sportska Analiza Pro",
+        short_name: "Analiza",
+        start_url: ".",
+        display: "standalone",
+        background_color: "#0b0f19",
+        theme_color: "#0b0f19",
+        icons: [{
+          src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230b0f19'/%3E%3Crect x='22' y='66' width='22' height='38' rx='7' fill='%2338bdf8'/%3E%3Crect x='53' y='44' width='22' height='60' rx='7' fill='%238b5cf6'/%3E%3Crect x='84' y='24' width='22' height='80' rx='7' fill='%23ffffff'/%3E%3C/svg%3E",
+          sizes: "192x192",
+          type: "image/svg+xml"
+        }]
+      };
+      const link = document.createElement("link");
+      link.rel = "manifest";
+      link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" }));
+      document.head.appendChild(link);
+    })();
+
+    let deferredPrompt = null;
+    const installPwaBtn = document.getElementById("installPwaBtn");
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installPwaBtn.classList.remove("hidden");
+    });
+    installPwaBtn.addEventListener("click", async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installPwaBtn.classList.add("hidden");
+    });
+
+    const SPORT_CONFIG = {
+      fudbal:  { label: "Fudbal",  unit: "golova",  short: "UG",   defaultLine: 2.5,   hasBtts: true },
+      kosarka: { label: "Košarka", unit: "poena",   short: "UP",   defaultLine: 162.5, hasBtts: false },
+      tenis:   { label: "Tenis",   unit: "gemova",  short: "UGEM", defaultLine: 21.5,  hasBtts: false },
+      hokej:   { label: "Hokej",   unit: "golova",  short: "UG",   defaultLine: 5.5,   hasBtts: true },
+      odbojka: { label: "Odbojka", unit: "poena",   short: "UP",   defaultLine: 178.5, hasBtts: false },
+      korneri: { label: "Korneri", unit: "kornera", short: "KOR",  defaultLine: 9.5,   hasBtts: false },
+      kartoni: { label: "Kartoni", unit: "kartona", short: "KART", defaultLine: 4.5,   hasBtts: false }
+    };
+
+    let currentSport = "fudbal";
+    let barChart = null;
+    let areaChart = null;
+
+    const dynamicOdds = document.getElementById("dynamicOdds");
+    const rawInput = document.getElementById("rawInput");
+    const outputText = document.getElementById("outputText");
+    const detectBadge = document.getElementById("detectBadge");
+
+    function showToast(msg) {
+      const toastEl = document.getElementById("toast");
+      document.getElementById("toastMsg").textContent = msg;
+      toastEl.classList.remove("hidden");
+      setTimeout(() => toastEl.classList.remove("translate-y-2", "opacity-0"), 10);
+      setTimeout(() => {
+        toastEl.classList.add("translate-y-2", "opacity-0");
+        setTimeout(() => toastEl.classList.add("hidden"), 220);
+      }, 2000);
+    }
+
+    function field(id, label, placeholder, val = "") {
+      return `
+        <div>
+          <label class="block text-[10px] font-semibold uppercase tracking-wide text-slate-300/80 mb-1">${label}</label>
+          <input id="${id}" type="text" value="${val}" placeholder="${placeholder}" class="input-base w-full rounded-xl px-3 py-2 text-xs font-semibold placeholder-slate-500" />
+        </div>`;
+    }
+
+    function renderDynamicOdds(sport) {
+      if (sport === "fudbal") {
+        dynamicOdds.innerHTML =
+          field("odd1", "1", "1.85") +
+          field("oddX", "X", "3.40") +
+          field("odd2", "2", "4.20") +
+          field("oddGg", "GG", "1.75") +
+          field("oddNg", "NG", "1.95") +
+          field("oddOver", "3+ (UG 2.5+)", "1.70", "1.70") +
+          field("oddUnder", "0-2 (UG 2.5-)", "2.10");
+      } else if (sport === "kosarka") {
+        dynamicOdds.innerHTML =
+          field("odd1", "Pobeda 1", "1.65") +
+          field("odd2", "Pobeda 2", "2.25") +
+          field("hcpVal", "Hendikep", "-4.5") +
+          field("oddHcp", "Kvota Hcp", "1.90") +
+          field("lineVal", "Poeni granica", "162.5", "162.5") +
+          field("oddOver", "Over poeni", "1.85", "1.85") +
+          field("oddUnder", "Under poeni", "1.85");
+      } else if (sport === "tenis") {
+        dynamicOdds.innerHTML =
+          field("odd1", "Pobeda 1", "1.55") +
+          field("odd2", "Pobeda 2", "2.45") +
+          field("lineVal", "Gemovi granica", "21.5", "21.5") +
+          field("oddOver", "Over gemovi", "1.80", "1.80") +
+          field("oddUnder", "Under gemovi", "1.95") +
+          field("oddSets", "3 seta (2.5+)", "2.30") +
+          field("oddHcp", "Hcp gemova", "1.85");
+      } else if (sport === "hokej") {
+        dynamicOdds.innerHTML =
+          field("odd1", "1", "2.10") +
+          field("oddX", "X", "4.20") +
+          field("odd2", "2", "2.90") +
+          field("oddGg", "GG", "1.60") +
+          field("lineVal", "Granica golova", "5.5", "5.5") +
+          field("oddOver", "Over 5.5", "1.75", "1.75") +
+          field("oddUnder", "Under 5.5", "2.05");
+      } else if (sport === "odbojka") {
+        dynamicOdds.innerHTML =
+          field("odd1", "Pobeda 1", "1.60") +
+          field("odd2", "Pobeda 2", "2.30") +
+          field("lineVal", "Poeni granica", "178.5", "178.5") +
+          field("oddOver", "Over poeni", "1.85", "1.85") +
+          field("oddUnder", "Under poeni", "1.85") +
+          field("oddHcp", "Hendikep set", "1.90") +
+          field("oddSets", "4+ seta", "1.70");
+      } else if (sport === "korneri") {
+        dynamicOdds.innerHTML =
+          field("corHomeTotal", "Domaćin ukupno", "13.5", "13.5") +
+          field("corAwayTotal", "Gost ukupno", "12.8", "12.8") +
+          field("corHomeFor", "Domaćin izvodi", "5.8", "5.8") +
+          field("corAwayFor", "Gost izvodi", "5.4", "5.4") +
+          field("corH2h", "H2H prosek", "10.7", "10.7") +
+          field("lineVal", "Granica", "9.5", "9.5") +
+          field("oddOver", "Kvota Over", "1.59", "1.59");
+      } else if (sport === "kartoni") {
+        dynamicOdds.innerHTML =
+          field("refName", "Ime sudije", "Simone Galipò", "Simone Galipò") +
+          field("refMatches", "Mečevi", "113", "113") +
+          field("refCards", "Žuti/Crveni", "613/38", "613/38") +
+          field("refSeasonAvg", "Prosek sezone", "6.60", "6.60") +
+          field("refHalves", "1H / 2H", "1.60/4.80", "1.60/4.80") +
+          field("refPcts", "Over% / BTB%", "80/100", "80/100") +
+          field("oddOver", "Kvota Over", "1.50", "1.50");
+      }
+    }
+
+    document.querySelectorAll("#sportNav .nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#sportNav .nav-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentSport = btn.dataset.sport;
+        document.getElementById("pageTitle").textContent = `${SPORT_CONFIG[currentSport].label} Dashboard`;
+        renderDynamicOdds(currentSport);
+      });
+    });
+
+    function extractHeader(text) {
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      let matchTitle = "Domaćin – Gost", home = "Domaćin", away = "Gost", dateTime = "", league = "";
+      for (const l of lines.slice(0, 6)) {
+        if (!dateTime && /\d{1,2}\.\d{1,2}\.\d{4}|\d{1,2}:\d{2}/.test(l) && !/\b\d+:\d+\b.*-/.test(l)) {
+          dateTime = l; continue;
+        }
+        if (matchTitle === "Domaćin – Gost" && /\s[-–—]\s/.test(l) && !/kolo|liga|serie|eerste|divisie/i.test(l) && !/\d{1,2}\.\d{1,2}\.\d{4}/.test(l)) {
+          const parts = l.split(/\s[-–—]\s/);
+          if (parts.length >= 2) {
+            home = parts[0].trim();
+            away = parts[1].replace(/\d+\s*[:\-]\s*\d+.*$/, "").trim();
+            matchTitle = `${home} – ${away}`;
+            continue;
+          }
+        }
+        if (!league && /liga|kolo|serie|eerste|divisie|cup|kup|championship|premier|nba|atp/i.test(l)) {
+          league = l;
+        }
+      }
+      return { matchTitle, home, away, dateTime, league };
+    }
+
+    function extractScores(text, sport) {
+      const maxVal = sport === "kosarka" || sport === "odbojka" ? 250 : 25;
+      const matches = text.match(/\b(\d{1,3})\s*[:\-]\s*(\d{1,3})\b/g) || [];
+      const out = [];
+      for (const m of matches) {
+        const [a, b] = m.split(/[:\-]/).map(n => parseInt(n.trim(), 10));
+        if (isNaN(a) || isNaN(b) || a > maxVal || b > maxVal) continue;
+        if (a >= 10 && a <= 23 && b >= 0 && b <= 59 && m.includes(":") && sport !== "kosarka" && sport !== "odbojka") {
+          if (b === 0 || b === 15 || b === 30 || b === 45) continue;
+        }
+        out.push({ a, b, total: a + b, btts: a > 0 && b > 0 });
+      }
+      return out;
+    }
+
+    function updateCharts(labels, values, line) {
+      document.getElementById("barBadge").textContent = `Granica ${line}`;
+      document.getElementById("areaBadge").textContent = `${values.length} tačaka`;
+
+      const barCtx = document.getElementById("barChart").getContext("2d");
+      if (barChart) barChart.destroy();
+      const gradBar = barCtx.createLinearGradient(0, 0, 0, 220);
+      gradBar.addColorStop(0, "#38bdf8");
+      gradBar.addColorStop(1, "#8b5cf6");
+
+      barChart = new Chart(barCtx, {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [{
+            data: values,
+            backgroundColor: values.map(v => v >= line ? gradBar : "#263147"),
+            borderRadius: 8,
+            maxBarThickness: 36
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: "#94a3b8", font: { size: 11 } }, grid: { display: false }, border: { display: false } },
+            y: { beginAtZero: true, ticks: { color: "#64748b", font: { size: 11 } }, grid: { color: "#1e293b" }, border: { display: false } }
+          }
+        }
+      });
+
+      const areaCtx = document.getElementById("areaChart").getContext("2d");
+      if (areaChart) areaChart.destroy();
+      const gradArea = areaCtx.createLinearGradient(0, 0, 0, 220);
+      gradArea.addColorStop(0, "rgba(139, 92, 246, 0.45)");
+      gradArea.addColorStop(1, "rgba(56, 189, 248, 0.02)");
+
+      areaChart = new Chart(areaCtx, {
+        type: "line",
+        data: {
+          labels,
+          datasets: [
+            {
+              data: values,
+              borderColor: "#a78bfa",
+              backgroundColor: gradArea,
+              fill: true,
+              tension: 0.4,
+              pointRadius: 3,
+              pointBackgroundColor: "#38bdf8"
+            },
+            {
+              data: labels.map(() => line),
+              borderColor: "#38bdf8",
+              borderDash: [4, 4],
+              borderWidth: 1.5,
+              pointRadius: 0,
+              fill: false
+            }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: "#94a3b8", font: { size: 11 } }, grid: { display: false }, border: { display: false } },
+            y: { beginAtZero: true, ticks: { color: "#64748b", font: { size: 11 } }, grid: { color: "#1e293b" }, border: { display: false } }
+          }
+        }
+      });
+    }
+
+    function generateAnalysis() {
+      const text = rawInput.value.trim();
+      const cfg = SPORT_CONFIG[currentSport];
+      const line = parseFloat(document.getElementById("lineVal")?.value) || cfg.defaultLine;
+      const oddsVal = document.getElementById("oddOver")?.value.trim() || "1.70";
+      const header = extractHeader(text);
+
+      // KORNERI
+      if (currentSport === "korneri") {
+        const hTot = parseFloat(document.getElementById("corHomeTotal")?.value) || 13.5;
+        const aTot = parseFloat(document.getElementById("corAwayTotal")?.value) || 12.8;
+        const hFor = parseFloat(document.getElementById("corHomeFor")?.value) || 5.8;
+        const aFor = parseFloat(document.getElementById("corAwayFor")?.value) || 5.4;
+        const h2h = parseFloat(document.getElementById("corH2h")?.value) || 10.7;
+        const avgCor = (hTot + aTot) / 2;
+
+        document.getElementById("kpiAvg").textContent = avgCor.toFixed(1);
+        document.getElementById("kpiAvgSub").textContent = "kornera";
+        document.getElementById("kpiOver").textContent = h2h.toFixed(1);
+        document.getElementById("kpiOverSub").textContent = "H2H prosek";
+        document.getElementById("kpiThirdLabel").textContent = "Zbir timova";
+        document.getElementById("kpiThird").textContent = (hFor + aFor).toFixed(1);
+        document.getElementById("kpiPick").textContent = `OVER ${line}`;
+        document.getElementById("kpiOdd").textContent = `@${oddsVal}`;
+        detectBadge.textContent = "Korneri aktivni";
+
+        updateCharts([header.home, header.away, "H2H", "Zbir"], [hTot, aTot, h2h, +(hFor + aFor).toFixed(1)], line);
+
+        outputText.value = [
+          `⛳️ PREDLOG BROJ KORNERA! ⛳️`,
+          `${header.dateTime || "16:30 19.12.2026."} - ${header.league || "Holandija Eerste Divisie"}`,
+          `${header.matchTitle}`,
+          `PREDLOG: OVER ${line} kornera (${Math.floor(line) + 1} ili više)`,
+          `Kvota - ${oddsVal}`,
+          ``,
+          `U proseku na utakmicama ${header.home}-a izvede se ${hTot.toFixed(1)} kornera.`,
+          `U proseku na utakmicama ${header.away} izvede se ${aTot.toFixed(1)} kornera.`,
+          `${header.home} ove sezone prosečno izvodi ${hFor.toFixed(1)} kornera po utakmici.`,
+          `${header.away} ove sezone prosečno izvodi ${aFor.toFixed(1)} kornera po utakmici.`,
+          `Na poslednjih 6 međusobnih duela viđeno je u proseku ${h2h.toFixed(1)} kornera.`,
+          ``,
+          `${header.league || "Ovo takmičenje"} je poznato po izuzetno otvorenom fudbalu, a ovi timovi u poslednjim kolima beleže visoke proseke od preko ${Math.floor(avgCor)} kornera po meču.`
+        ].join("\n");
+        showToast("Analiza kornera generisana");
+        return;
+      }
+
+      // KARTONI
+      if (currentSport === "kartoni") {
+        const refName = document.getElementById("refName")?.value.trim() || "Simone Galipò";
+        const refMatches = parseInt(document.getElementById("refMatches")?.value, 10) || 113;
+        const cardsRaw = (document.getElementById("refCards")?.value || "613/38").split("/");
+        const yellowTotal = parseInt(cardsRaw[0], 10) || 613;
+        const redTotal = parseInt(cardsRaw[1], 10) || 38;
+        const yAvg = yellowTotal / refMatches;
+        const rAvg = redTotal / refMatches;
+        const seasonAvg = parseFloat(document.getElementById("refSeasonAvg")?.value) || 6.60;
+        const halves = (document.getElementById("refHalves")?.value || "1.60/4.80").split("/");
+        const h1 = halves[0] || "1.60", h2 = halves[1] || "4.80";
+        const pcts = (document.getElementById("refPcts")?.value || "80/100").split("/");
+        const overPct = pcts[0] || "80", btbPct = pcts[1] || "100";
+
+        document.getElementById("kpiAvg").textContent = seasonAvg.toFixed(2);
+        document.getElementById("kpiAvgSub").textContent = "sezona";
+        document.getElementById("kpiOver").textContent = `${overPct}%`;
+        document.getElementById("kpiOverSub").textContent = `Over ${line}`;
+        document.getElementById("kpiThirdLabel").textContent = "BTB %";
+        document.getElementById("kpiThird").textContent = `${btbPct}%`;
+        document.getElementById("kpiPick").textContent = `OVER ${line}`;
+        document.getElementById("kpiOdd").textContent = `@${oddsVal}`;
+        detectBadge.textContent = refName;
+
+        updateCharts(["Karijera", "Sezona", "1H", "2H"], [+yAvg.toFixed(2), seasonAvg, parseFloat(h1), parseFloat(h2)], line);
+
+        outputText.value = [
+          `Ime Sudije je ${refName} – iskusni sudija koji se odlikuje izuzetno oštrim disciplinskim kriterijumom – na ${refMatches} meča u karijeri pokazao je ${yellowTotal} žutih i ${redTotal} crvenih kartona, što daje visok prosek od ${yAvg.toFixed(2)} žutih i ${rAvg.toFixed(2)} crvenih kartona po utakmici.`,
+          ``,
+          `U kontekstu predstojećeg duela ${header.matchTitle}${header.dateTime ? ` (${header.dateTime})` : ""}, treba imati u vidu da je ${refName} u tekućoj sezoni u proseku pokazivao čak ${seasonAvg.toFixed(2)} žutih kartona, dok je granicu od ${line} žutih kartona prešao na ${overPct}% utakmica. Pored toga, retko poseže za kartonima u prvom poluvremenu (prosečno ${h1} u 1H), dok se u nastavku beleži prosečno ${h2} opomena. Oba tima su redovno opomenuta na njegovim mečevima (${btbPct}% BTB), što granicu od ${line} kartona čini izvrsnim izborom.`,
+          ``,
+          `👉Predlog: over ${line} kartona`,
+          `📈Kvota: ${oddsVal}`
+        ].join("\n");
+        showToast("Analiza kartona generisana");
+        return;
+      }
+
+      // OSTALI SPORTOVI
+      if (!text) return showToast("Nalepi podatke meča");
+      const scores = extractScores(text, currentSport);
+      if (!scores.length) return showToast("Nisu pronađeni rezultati (npr. 4:2, 3:1)");
+
+      const avgAll = scores.reduce((s, x) => s + x.total, 0) / scores.length;
+      const overPct = (scores.filter(x => x.total > line).length / scores.length) * 100;
+      const ggPct = (scores.filter(x => x.btts).length / scores.length) * 100;
+      const pickText = `${cfg.short} ${line}+`;
+
+      document.getElementById("kpiAvg").textContent = avgAll.toFixed(2);
+      document.getElementById("kpiAvgSub").textContent = cfg.unit;
+      document.getElementById("kpiOver").textContent = `${Math.round(overPct)}%`;
+      document.getElementById("kpiOverSub").textContent = `granica ${line}`;
+      document.getElementById("kpiThirdLabel").textContent = cfg.hasBtts ? "GG procenat" : "Uzorak";
+      document.getElementById("kpiThird").textContent = cfg.hasBtts ? `${Math.round(ggPct)}%` : `${scores.length}`;
+      document.getElementById("kpiPick").textContent = pickText;
+      document.getElementById("kpiOdd").textContent = `@${oddsVal}`;
+      detectBadge.textContent = `${scores.length} rezultata`;
+
+      updateCharts(scores.slice(0, 8).map((_, i) => `#${i + 1}`), scores.slice(0, 8).map(s => s.total), line);
+
+      outputText.value = [
+        `${header.matchTitle}`,
+        header.dateTime || "22.12.2026. – 19:45",
+        header.league || `${cfg.label} – Analiza`,
+        ``,
+        `${header.home} u ovaj susret ulazi sa prosekom od ${avgAll.toFixed(2)} ${cfg.unit} po meču u poslednjim analiziranim duelima. Napadački ritam je stabilan i ekipa redovno ulazi u otvorene završnice sa dovoljno prilika.`,
+        ``,
+        `${header.away} sa druge strane prolazi kroz promenljiv period, ali statistika pokazuje da na poslednjih ${scores.length} utakmica granica od ${line} ${cfg.unit} prolazi u ${Math.round(overPct)}% slučajeva${cfg.hasBtts ? `, dok su oba tima postigla gol na ${Math.round(ggPct)}% mečeva` : ""}.`,
+        ``,
+        `Sve ukazuje na dinamičan duel u kojem brojke jasno idu u prilog izabranom tipu, pa prednost dajemo igri na ${cfg.unit}.`,
+        ``,
+        `✅ Predlog: ${pickText}`,
+        `💰 Kvota: ${oddsVal}`
+      ].join("\n");
+      showToast("Analiza spremna");
+    }
+
+    document.getElementById("loadExampleBtn").addEventListener("click", () => {
+      if (currentSport === "korneri") {
+        rawInput.value = `VVV-Venlo - Jong Utrecht\n16:30 19.12.2026.\nHolandija Eerste Divisie`;
+      } else if (currentSport === "kartoni") {
+        rawInput.value = `Mantova – Benevento\n12.12.2026. 15:00\nItalija Serie B`;
+      } else {
+        rawInput.value = `Braga – Akademiko Vizeu\n22.12.2026. – 19:45\nPortugalska liga – 15. kolo\n\n4:2\n3:1\n1:1\n2:0\n2:1\n1:2\n3:1`;
+      }
+      generateAnalysis();
+    });
+
+    document.getElementById("copyBtn").addEventListener("click", () => {
+      if (!outputText.value) return;
+      outputText.select();
+      document.execCommand("copy");
+      showToast("Tekst kopiran");
+    });
+
+    document.getElementById("clearAllBtn").addEventListener("click", () => {
+      rawInput.value = "";
+      outputText.value = "";
+      detectBadge.textContent = "Čeka unos";
+    });
+
+    document.getElementById("analyzeTopBtn").addEventListener("click", generateAnalysis);
+
+    // Inicijalno popunjavanje
+    renderDynamicOdds(currentSport);
+    updateCharts(["#1", "#2", "#3", "#4", "#5", "#6"], [6, 4, 2, 2, 3, 4], 2.5);
+  </script>
+</body>
+</html>
